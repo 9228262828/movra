@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
+
 import '../models/models.dart';
 import '../services/routine_service.dart';
 import '../widgets/movra_nav_bar.dart';
 import '../widgets/routine_form.dart';
-import 'loops_screen.dart';
 import 'history_screen.dart';
+import 'loops_screen.dart';
 import 'player_screen.dart';
+import 'settings_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final RoutineService service;
@@ -37,7 +39,17 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void startRoutine([Routine? routine]) {
     final target = routine ?? widget.service.firstFavorite;
-    if (target == null) return;
+
+    if (target == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Create a routine first.',
+          ),
+        ),
+      );
+      return;
+    }
 
     Navigator.push(
       context,
@@ -45,6 +57,17 @@ class _HomeScreenState extends State<HomeScreen> {
         builder: (_) => PlayerScreen(
           service: widget.service,
           routine: target,
+        ),
+      ),
+    );
+  }
+
+  void openSettings() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SettingsScreen(
+          service: widget.service,
         ),
       ),
     );
@@ -58,21 +81,77 @@ class _HomeScreenState extends State<HomeScreen> {
         onStart: startRoutine,
         onCreate: addRoutine,
       ),
-      HistoryScreen(service: widget.service),
+      HistoryScreen(
+        service: widget.service,
+      ),
     ];
 
     return Scaffold(
       extendBody: true,
-      body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 240),
-        child: KeyedSubtree(
-          key: ValueKey(index),
-          child: pages[index],
+
+      body: SafeArea(
+        bottom: false,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: AnimatedSwitcher(
+                duration: const Duration(
+                  milliseconds: 240,
+                ),
+                child: KeyedSubtree(
+                  key: ValueKey(index),
+                  child: pages[index],
+                ),
+              ),
+            ),
+
+            /// Settings Button
+            Positioned(
+              top: 18,
+              right: 100,
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: openSettings,
+                  borderRadius: BorderRadius.circular(18),
+                  child: Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(18),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(
+                            alpha: .07,
+                          ),
+                          blurRadius: 20,
+                          offset: const Offset(
+                            0,
+                            8,
+                          ),
+                        ),
+                      ],
+                    ),
+                    child: const Icon(
+                      Icons.tune_rounded,
+                      color: Color(0xFF5B67F1),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
+
       bottomNavigationBar: MovraNavBar(
         index: index,
-        onChanged: (value) => setState(() => index = value),
+        onChanged: (value) {
+          setState(() {
+            index = value;
+          });
+        },
         onStart: () => startRoutine(),
       ),
     );
